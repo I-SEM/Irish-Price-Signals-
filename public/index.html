@@ -1,0 +1,65 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEM price signals</title>
+<style>
+:root{color-scheme:light dark}body{font:16px/1.4 system-ui,sans-serif;max-width:720px;margin:auto;padding:16px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:24px 0 4px}small{opacity:.7}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+.tile{border:1px solid #8886;border-radius:8px;padding:10px}.tile b{display:block;font-size:22px}
+select{font:inherit;padding:4px;margin-right:8px}svg{width:100%;height:auto;display:block;touch-action:pan-y}svg text{fill:currentColor;font-size:11px}
+.read{min-height:1.4em;font-variant-numeric:tabular-nums}code{word-break:break-all}
+</style>
+<h1>SEM price signals</h1><small id="stamp">Loading…</small>
+<div class="tiles"><div class="tile">Day-ahead now<b id="now">—</b><span id="band"></span></div>
+<div class="tile">Cheapest block<b id="block">—</b><span id="blockavg"></span></div>
+<div class="tile">Latest imbalance<b id="imb">—</b><span id="niv"></span></div></div>
+<label>Day <select id="day"></select></label><label>Block <select id="len"><option value="2h">2 hours</option><option value="3h">3 hours</option><option value="4h" selected>4 hours</option></select></label>
+<h2>Day-ahead price by hour, €/MWh</h2><div class="read" id="r1"></div><svg id="c1" viewBox="0 0 600 220" role="img" aria-label="Hourly day-ahead price"></svg>
+<small>Green: 6 cheapest hours. Red: 6 dearest. Outline: cheapest block. Line: now.</small>
+<h2>Net imbalance volume, MWh</h2><div class="read" id="r2"></div><svg id="c2" viewBox="0 0 600 180" role="img" aria-label="Net imbalance volume"></svg><small>Above zero: system short. Below: long.</small>
+<h2>Imbalance price, €/MWh</h2><div class="read" id="r3"></div><svg id="c3" viewBox="0 0 600 180" role="img" aria-label="Imbalance price"></svg>
+<h2>Last 30 days: daily average day-ahead, €/MWh</h2><div class="read" id="r4"></div><svg id="c4" viewBox="0 0 600 180" role="img" aria-label="Daily average price"></svg>
+<h2>Use the data</h2><code>v1/signal/latest.json · v1/signal/YYYY-MM-DD.json · v1/imbalance/latest.json · v1/imbalance/recent.json · v1/history.json</code>
+<p><small>Wholesale prices from SEMO, not a retail tariff. Irish time. No warranty.</small></p>
+<script>
+const $=id=>document.getElementById(id);
+const get=p=>fetch(p+'?t='+Date.now()).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+const fmt=(s,o)=>new Date(s).toLocaleString('en-IE',{timeZone:'Europe/Dublin',...o});
+const hm=s=>fmt(s,{hour:'2-digit',minute:'2-digit'}), dhm=s=>fmt(s,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const COL={cheap:'#2a9d6f',normal:'#8c96a0',dear:'#c2413b'};
+let picked=null,state={};
+function bars(svg,read,vals,color,label,H,extra=''){
+ const hi=Math.max(...vals,0),lo=Math.min(...vals,0),y=v=>14+(H-34)*(hi-v)/(hi-lo||1),w=560/vals.length;
+ $(svg).innerHTML=`<text x="0" y="10">${Math.round(hi)}</text><text x="0" y="${H-20}">${Math.round(lo)}</text><line x1="34" x2="594" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" opacity=".3"/>`+
+ vals.map((v,i)=>`<rect data-i="${i}" x="${34+i*w}" y="${Math.min(y(v),y(0))}" width="${Math.max(1,w-1)}" height="${Math.max(1,Math.abs(y(v)-y(0)))}" fill="${color(i)}"/>`).join('')+
+ [0,.25,.5,.75].map(f=>{const i=Math.floor(f*vals.length);return `<text x="${34+i*w}" y="${H-4}">${label(i)[0]}</text>`}).join('')+extra;
+ const show=e=>{const b=$(svg).getBoundingClientRect(),i=Math.floor(((e.clientX-b.left)*600/b.width-34)/w);if(i>=0&&i<vals.length)$(read).textContent=label(i)[1]};
+ $(svg).onpointermove=show;$(svg).onpointerdown=show;
+}
+function draw(){
+ const {day,hist,recent,current}=state;if(!day)return;
+ const n=$('len').value,b=day.cheapest_block[n],t=Date.now();
+ $('now').textContent=current?'€'+current.price_eur_mwh.toFixed(0):'—';$('band').textContent=current?current.band:'no current price';
+ $('block').textContent=hm(b.start)+'–'+hm(b.end);$('blockavg').textContent='avg €'+b.average_eur_mwh+', '+fmt(b.start,{day:'numeric',month:'short'});
+ const h=day.hours,w=560/h.length,i0=h.findIndex(x=>x.start===b.start),len=parseInt(n),cur=(t-Date.parse(h[0].start))/36e5;
+ bars('c1','r1',h.map(x=>x.price_eur_mwh),i=>COL[h[i].band],i=>[hm(h[i].start),`${dhm(h[i].start)}: €${h[i].price_eur_mwh} (${h[i].band})`],220,
+  `<rect x="${34+i0*w}" y="12" width="${len*w}" height="188" fill="none" stroke="currentColor" stroke-dasharray="4"/>`+(cur>=0&&cur<h.length?`<line x1="${34+cur*w}" x2="${34+cur*w}" y1="12" y2="200" stroke="currentColor" stroke-width="2"/>`:''));
+ const last=recent[recent.length-1];$('imb').textContent='€'+last.price_eur_mwh.toFixed(0);$('niv').textContent=`${last.system} ${Math.abs(last.net_imbalance_volume).toFixed(0)} MWh at ${hm(last.start)}`;
+ const lab=(i,v)=>[hm(recent[i].start),`${dhm(recent[i].start)}: ${v}`];
+ bars('c2','r2',recent.map(x=>x.net_imbalance_volume),i=>recent[i].net_imbalance_volume>0?'#2a6fdb':'#e0662f',i=>lab(i,`${recent[i].system} ${Math.abs(recent[i].net_imbalance_volume)} MWh`),180);
+ bars('c3','r3',recent.map(x=>x.price_eur_mwh),()=>'#8a5cc2',i=>lab(i,`€${recent[i].price_eur_mwh}`),180);
+ bars('c4','r4',hist.map(x=>x.average),()=>'#2a6fdb',i=>{const d=fmt(hist[i].day+'T12:00Z',{day:'numeric',month:'short'});return [d,`${d}: avg €${hist[i].average} (min ${hist[i].min}, max ${hist[i].max})`]},180);
+}
+async function load(){
+ try{
+  const [idx,hist,recent]=await Promise.all([get('v1/index.json'),get('v1/history.json'),get('v1/imbalance/recent.json')]);
+  const days=[...idx.days].reverse(),recentDays=await Promise.all(days.slice(0,2).map(d=>get(`v1/signal/${d}.json`)));
+  const t=new Date().toISOString().slice(0,19)+'Z',all=recentDays.flatMap(d=>d.hours),current=all.find(h=>h.start<=t&&t<h.end);
+  $('day').replaceChildren(...days.map(d=>new Option(d,d)));
+  const want=picked&&days.includes(picked)?picked:days[0];$('day').value=want;
+  state={hist,recent,current,day:await get(`v1/signal/${want}.json`)};
+  $('stamp').textContent='Data built '+dhm(idx.generated)+'. Checks for updates every 5 minutes.';draw();
+ }catch(e){$('stamp').textContent='Could not load the latest data. Retrying in 5 minutes.'}
+}
+$('day').onchange=async e=>{picked=e.target.value;state.day=await get(`v1/signal/${picked}.json`);draw()};
+$('len').onchange=draw;load();setInterval(load,3e5);
+</script>
