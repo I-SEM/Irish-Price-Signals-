@@ -87,6 +87,28 @@ def system():
                 if r["Value"] is not None and (field is None or r["FieldName"] == field)]
         except Exception as e:
             print(key, "unavailable", e, file=sys.stderr)
+    try:                                             # flows per link, + = into the island
+        q = urllib.parse.urlencode({"region": "ALL", "chartType": "interconnection", "dateRange": "day",
+            "dateFrom": day + " 00:00", "dateTo": day + " 23:59", "areas": "interconnection"})
+        for r in json.loads(get("https://www.smartgriddashboard.com/api/chart/?" + q))["Rows"]:
+            if r["Value"] is not None:
+                out.setdefault("links", {}).setdefault(r["FieldName"], []).append([r["EffectiveTime"][12:17], r["Value"]])
+    except Exception as e:
+        print("links unavailable", e, file=sys.stderr)
+    try:                                             # Britain: within-day market index price
+        d = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        rows = json.loads(get("https://data.elexon.co.uk/bmrs/api/v1/datasets/MID?format=json"
+            f"&from={d}T00:00Z&to={d}T23:59Z"))["data"]
+        out["gb"] = sorted([r["startTime"], r["price"]] for r in rows if r["dataProvider"] == "APXMIDP" and r["volume"])
+    except Exception as e:
+        print("GB price unavailable", e, file=sys.stderr)
+    out["eur_per_gbp"], out["fx_source"] = 1.17, "assumed"
+    try:
+        x = urllib.request.urlopen("https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml", timeout=30).read().decode()
+        out["eur_per_gbp"] = round(1 / float(re.search(r"currency='GBP' rate='([\d.]+)'", x)[1]), 4)
+        out["fx_source"] = "ECB"
+    except Exception as e:
+        print("exchange rate assumed", e, file=sys.stderr)
     write(f"{OUT}/system.json", out)
 
 def main():
