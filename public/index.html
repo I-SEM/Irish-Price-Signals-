@@ -33,6 +33,8 @@ h1{font-size:15px;letter-spacing:.12em;text-transform:uppercase}
 <section id="price">
 <div class="card"><h2>Price through the day</h2><div class="mut" id="cu">Tap or drag across the bars</div><div class="read" id="r1"></div><svg id="c1"></svg>
 <div class="leg"><span><i style="background:var(--cheap)"></i>Run</span><span><i style="background:var(--mid)"></i>Other hours</span><span><i style="background:var(--dear)"></i>Avoid</span><span>┄ day average</span></div></div>
+<div class="card"><h2>CO₂ intensity forecast</h2><div class="mut">gCO₂/kWh, next 4 days · coming soon</div>
+<svg viewBox="0 0 340 130" role="img" aria-label="Placeholder, not data"><g style="stroke:var(--grid)"><path d="M0 20H340M0 55H340M0 90H340M0 115H340"/></g><polyline points="0,62 30,70 60,78 90,82 120,66 150,50 180,46 210,52 240,44 270,24 300,30 340,48" fill="none" style="stroke:var(--mid)" stroke-width="2" stroke-dasharray="5 5"/><text class="strong" x="170" y="70" text-anchor="middle" style="font-size:20px">PLACEHOLDER</text><text x="170" y="89" text-anchor="middle">Illustrative shape, not data</text></svg></div>
 <div class="seg" data-k="len"><button data-v="2">2 h window</button><button data-v="3">3 h window</button><button data-v="4">4 h window</button></div>
 <div class="card"><h2>What shifting is worth</h2><div class="mut">Energy you can move: <strong id="kwhl"></strong></div><input type="range" id="kwh" min="1" max="60" value="10" aria-label="Energy to shift in kWh">
 <div class="read" id="save"></div><div class="mut">Cheapest window against dearest window on this day. Wholesale element only: your bill changes only if your tariff passes it through.</div></div>
