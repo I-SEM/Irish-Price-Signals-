@@ -41,12 +41,12 @@ nav a{flex:1;text-align:center;text-decoration:none;color:var(--mut);padding:8px
 <div class="card"><div class="big" id="head">Loading…</div></div>
 <div class="card"><h2>What each kWh costs</h2><div class="mut">c/kWh. Shaded area is the market part. Tap or drag.</div><div class="read" id="read"></div><svg id="c" class="c"></svg><div class="leg" id="leg"></div></div>
 <div class="card"><h2>How much follows the market?</h2><div id="tab"></div><div class="mut" style="margin-top:8px">Share is the market part of the unit price, averaged over the day’s half hours. Standing charges not included.</div></div>
-<div class="card mut">Assumptions: base rates as published June 2026 (<a style="color:inherit" href="https://app.smartermeter.ie/dynamic-pricing">smartermeter.ie</a>), not checked with suppliers. Night 23:00–08:00, peak 17:00–19:00, day otherwise. Market part = day-ahead price (hourly reference), capped at 50c, plus 9% VAT. S1–S3 vary by time of day; S4 is flat.</div></main>
+<div class="card mut">Assumptions: base rates inc VAT as compiled 29 December 2026, to be confirmed with suppliers. S3 covers two plans with identical rates. Night 23:00–08:00, peak 17:00–19:00, day otherwise. Market part = day-ahead price (hourly reference), capped at 50c, plus 9% VAT. S1–S3 vary by time of day; S4 is flat.</div></main>
 <script>
 const $=id=>document.getElementById(id),get=p=>fetch(p+'?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()});
 const F=(s,o)=>new Date(s).toLocaleString('en-IE',{timeZone:'Europe/Dublin',...o}),hm=s=>F(s,{hour:'2-digit',minute:'2-digit'});
 const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
-const S=[['S1',19.81,8.52,22.55,'#3987e5'],['S2',21.97,12.51,22.92,'#199e70'],['S3',24.79,11.28,27.46,'#c98500'],['S4',16.73,16.73,16.73,'#d55181']];
+const S=[['S1',19.81,8.52,22.55,'#3987e5'],['S2',21.97,12.51,22.92,'#199e70'],['S3',24.79,11.28,27.46,'#c98500'],['S4',19.02,19.02,19.02,'#d55181']];
 let days={},sel=null;
 function draw(){
  const h=days[sel].hours,H2=h.flatMap(x=>[0,30].map(m=>({t:new Date(Date.parse(x.start)+m*6e4),m:Math.min(x.price_c_kwh,50)*1.09})));
