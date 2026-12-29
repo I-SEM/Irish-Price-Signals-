@@ -1,65 +1,110 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SEM price signals</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Irish price signals</title>
 <style>
-:root{color-scheme:light dark}body{font:16px/1.4 system-ui,sans-serif;max-width:720px;margin:auto;padding:16px}
-h1{font-size:22px;margin:0}h2{font-size:16px;margin:24px 0 4px}small{opacity:.7}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
-.tile{border:1px solid #8886;border-radius:8px;padding:10px}.tile b{display:block;font-size:22px}
-select{font:inherit;padding:4px;margin-right:8px}svg{width:100%;height:auto;display:block;touch-action:pan-y}svg text{fill:currentColor;font-size:11px}
-.read{min-height:1.4em;font-variant-numeric:tabular-nums}code{word-break:break-all}
+:root{color-scheme:light dark;--bg:#f4f4f1;--card:#fff;--ink:#14140f;--mut:#62615b;--grid:#e4e3de;--line:#d6d5cf;--cheap:#2a78d6;--mid:#b9b8b0;--dear:#eb6834}
+@media(prefers-color-scheme:dark){:root{--bg:#0f0f0e;--card:#1a1a19;--ink:#f5f4ee;--mut:#aaa9a0;--grid:#2c2c2a;--line:#383835;--cheap:#3987e5;--mid:#6a6963;--dear:#d95926}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:12px}
+h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:0 0 2px}.mut{color:var(--mut);font-size:13px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:10px 0}
+.hero b{display:block;font-size:44px;line-height:1.1}.pill{display:inline-block;border-radius:99px;padding:2px 12px;font-weight:600;color:#fff;font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two .card{margin:0}.two b{display:block;font-size:22px}
+.seg{display:flex;gap:4px;background:var(--grid);padding:4px;border-radius:12px;margin:10px 0}
+.seg button{flex:1;font:inherit;font-size:14px;border:0;border-radius:9px;padding:8px 4px;background:none;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600}
+svg{width:100%;display:block;touch-action:pan-y;user-select:none}svg text{fill:var(--mut);font-size:12px}svg text.strong{fill:var(--ink);font-weight:600}
+.read{font-size:18px;font-weight:600;min-height:26px;margin:4px 0}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+input[type=range]{width:100%}table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}td,th{padding:4px;text-align:right;border-bottom:1px solid var(--line)}
+code{word-break:break-all;font-size:13px}
 </style>
-<h1>SEM price signals</h1><small id="stamp">Loading…</small>
-<div class="tiles"><div class="tile">Day-ahead now<b id="now">—</b><span id="band"></span></div>
-<div class="tile">Cheapest block<b id="block">—</b><span id="blockavg"></span></div>
-<div class="tile">Latest imbalance<b id="imb">—</b><span id="niv"></span></div></div>
-<label>Day <select id="day"></select></label><label>Block <select id="len"><option value="2h">2 hours</option><option value="3h">3 hours</option><option value="4h" selected>4 hours</option></select></label>
-<h2>Day-ahead price by hour, €/MWh</h2><div class="read" id="r1"></div><svg id="c1" viewBox="0 0 600 220" role="img" aria-label="Hourly day-ahead price"></svg>
-<small>Green: 6 cheapest hours. Red: 6 dearest. Outline: cheapest block. Line: now.</small>
-<h2>Net imbalance volume, MWh</h2><div class="read" id="r2"></div><svg id="c2" viewBox="0 0 600 180" role="img" aria-label="Net imbalance volume"></svg><small>Above zero: system short. Below: long.</small>
-<h2>Imbalance price, €/MWh</h2><div class="read" id="r3"></div><svg id="c3" viewBox="0 0 600 180" role="img" aria-label="Imbalance price"></svg>
-<h2>Last 30 days: daily average day-ahead, €/MWh</h2><div class="read" id="r4"></div><svg id="c4" viewBox="0 0 600 180" role="img" aria-label="Daily average price"></svg>
-<h2>Use the data</h2><code>v1/signal/latest.json · v1/signal/YYYY-MM-DD.json · v1/imbalance/latest.json · v1/imbalance/recent.json · v1/history.json</code>
-<p><small>Wholesale prices from SEMO, not a retail tariff. Irish time. No warranty.</small></p>
+<main>
+<h1>Irish electricity price signals</h1><div class="mut" id="stamp">Loading…</div>
+<div class="card hero"><div class="mut">Wholesale day-ahead price now</div><b id="now">—</b><span class="pill" id="band"></span> <span id="advice"></span></div>
+<div class="two"><div class="card"><div class="mut" id="nextl">Best time ahead</div><b id="next">—</b><div class="mut" id="nexts"></div></div>
+<div class="card"><div class="mut">System right now</div><b id="sys">—</b><div class="mut" id="syss"></div></div></div>
+<div class="seg" id="tabs" data-k="tab"><button data-v="price">Price</button><button data-v="system">System</button><button data-v="trend">30 days</button></div>
+<div class="seg" data-k="unit"><button data-v="ckwh">c/kWh</button><button data-v="mwh">€/MWh</button></div>
+<section id="price">
+<div class="seg" id="days" data-k="day"></div>
+<div class="seg" data-k="len"><button data-v="2">2 h window</button><button data-v="3">3 h window</button><button data-v="4">4 h window</button></div>
+<div class="card"><h2>Price through the day</h2><div class="mut">Tap or drag across the bars</div><div class="read" id="r1"></div><svg id="c1"></svg>
+<div class="leg"><span><i style="background:var(--cheap)"></i>6 cheapest hours</span><span><i style="background:var(--mid)"></i>Typical</span><span><i style="background:var(--dear)"></i>6 dearest hours</span><span>┄ day average</span></div></div>
+<div class="card"><h2>What shifting is worth</h2><div class="mut">Energy you can move: <strong id="kwhl"></strong></div><input type="range" id="kwh" min="1" max="60" value="10" aria-label="Energy to shift in kWh">
+<div class="read" id="save"></div><div class="mut">Cheapest window against dearest window on this day. Wholesale element only: your bill changes only if your tariff passes it through.</div></div>
+<details class="card"><summary>Hourly table</summary><table id="table"></table></details>
+</section>
+<section id="system" hidden>
+<div class="card"><h2>Is the system short or long?</h2><div class="mut">Net imbalance volume, MWh. Above zero is short.</div><div class="read" id="r2"></div><svg id="c2"></svg><div class="leg"><span><i style="background:var(--dear)"></i>Short</span><span><i style="background:var(--cheap)"></i>Long</span></div></div>
+<div class="card"><h2>Imbalance price</h2><div class="read" id="r3"></div><svg id="c3"></svg></div>
+</section>
+<section id="trend" hidden><div class="card"><h2>Daily average day-ahead price</h2><div class="read" id="r4"></div><svg id="c4"></svg></div>
+<div class="card"><h2>Daily spread (high minus low)</h2><div class="mut">The bigger the spread, the more shifting is worth.</div><div class="read" id="r5"></div><svg id="c5"></svg></div></section>
+<div class="card mut">Devices: <code>v1/signal/latest.json</code>. Source SEMO. Wholesale prices, not a retail tariff. Irish time. No warranty.</div>
+</main>
 <script>
 const $=id=>document.getElementById(id);
 const get=p=>fetch(p+'?t='+Date.now()).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
-const fmt=(s,o)=>new Date(s).toLocaleString('en-IE',{timeZone:'Europe/Dublin',...o});
-const hm=s=>fmt(s,{hour:'2-digit',minute:'2-digit'}), dhm=s=>fmt(s,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-const COL={cheap:'#2a9d6f',normal:'#8c96a0',dear:'#c2413b'};
-let picked=null,state={};
-function bars(svg,read,vals,color,label,H,extra=''){
- const hi=Math.max(...vals,0),lo=Math.min(...vals,0),y=v=>14+(H-34)*(hi-v)/(hi-lo||1),w=560/vals.length;
- $(svg).innerHTML=`<text x="0" y="10">${Math.round(hi)}</text><text x="0" y="${H-20}">${Math.round(lo)}</text><line x1="34" x2="594" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" opacity=".3"/>`+
- vals.map((v,i)=>`<rect data-i="${i}" x="${34+i*w}" y="${Math.min(y(v),y(0))}" width="${Math.max(1,w-1)}" height="${Math.max(1,Math.abs(y(v)-y(0)))}" fill="${color(i)}"/>`).join('')+
- [0,.25,.5,.75].map(f=>{const i=Math.floor(f*vals.length);return `<text x="${34+i*w}" y="${H-4}">${label(i)[0]}</text>`}).join('')+extra;
- const show=e=>{const b=$(svg).getBoundingClientRect(),i=Math.floor(((e.clientX-b.left)*600/b.width-34)/w);if(i>=0&&i<vals.length)$(read).textContent=label(i)[1]};
- $(svg).onpointermove=show;$(svg).onpointerdown=show;
+const F=(s,o)=>new Date(s).toLocaleString('en-IE',{timeZone:'Europe/Dublin',...o});
+const hm=s=>F(s,{hour:'2-digit',minute:'2-digit'}),dm=s=>F(s,{weekday:'short',day:'numeric',month:'short'});
+const st={tab:'price',unit:'ckwh',len:'4',day:null};let D=null;
+const conv=v=>st.unit==='ckwh'?v/10:v, unit=()=>st.unit==='ckwh'?'c/kWh':'€/MWh';
+const money=v=>st.unit==='ckwh'?(v/10).toFixed(1)+' c/kWh':'€'+v.toFixed(0)+'/MWh';
+const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+function windows(h,n){const o=[];for(let i=0;i+n<=h.length;i++){if(Date.parse(h[i+n-1].start)-Date.parse(h[i].start)!==(n-1)*36e5)continue;o.push({i,start:h[i].start,end:h[i+n-1].end,avg:avg(h.slice(i,i+n).map(x=>x.price_eur_mwh))})}return o.sort((a,b)=>a.avg-b.avg)}
+function ticks(lo,hi){const span=hi-lo||1,raw=span/4,p=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(m=>m*p).find(s=>s>=raw),t=[];for(let v=Math.floor(lo/step)*step;v<hi+step;v+=step)t.push(+v.toFixed(6));return t}
+function chart(id,read,vals,o){
+ const el=$(id),W=el.clientWidth||340,H=o.h||230,L=36,R=6,T=22,B=22,t=ticks(Math.min(0,...vals),Math.max(0,...vals)),lo=t[0],hi=t[t.length-1];
+ const y=v=>T+(H-T-B)*(hi-v)/(hi-lo),w=(W-L-R)/vals.length,x=i=>L+i*w,gap=w>5?2:.5;
+ el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.setAttribute('height',H);el.setAttribute('role','img');el.setAttribute('aria-label',o.label);
+ let s=t.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--grid)"/><text x="${L-5}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('');
+ if(o.win)s+=`<rect x="${x(o.win[0])}" y="${T-4}" width="${w*o.win[1]}" height="${H-T-B+4}" rx="6" style="fill:var(--cheap);opacity:.13"/><text class="strong" x="${Math.min(Math.max(x(o.win[0]+o.win[1]/2),L+52),W-58)}" y="12" text-anchor="middle">Cheapest ${o.win[1]} h</text>`;
+ s+=vals.map((v,i)=>{const top=Math.min(y(v),y(0)),h=Math.max(1,Math.abs(y(v)-y(0))),bw=Math.max(1,w-gap),r=Math.min(4,bw/2,h),px=x(i)+gap/2;
+  const d=v>=0?`M${px},${top+h}v${-(h-r)}q0,${-r} ${r},${-r}h${bw-2*r}q${r},0 ${r},${r}v${h-r}z`:`M${px},${top}h${bw}v${h-r}q0,${r} ${-r},${r}h${-(bw-2*r)}q${-r},0 ${-r},${-r}z`;
+  return `<path class="b" d="${d}" style="fill:${o.color(i)}"/>`}).join('');
+ if(o.avg!=null)s+=`<line x1="${L}" x2="${W-R}" y1="${y(o.avg)}" y2="${y(o.avg)}" style="stroke:var(--ink);opacity:.55" stroke-dasharray="4 4"/>`;
+ const step=Math.ceil(vals.length/(W<500?5:9));s+=vals.map((v,i)=>i%step?'':`<text x="${x(i)+w/2}" y="${H-5}" text-anchor="middle">${o.x(i)}</text>`).join('');
+ if(o.now!=null)s+=`<line x1="${x(o.now)}" x2="${x(o.now)}" y1="${T}" y2="${H-B}" style="stroke:var(--ink)" stroke-width="2"/><text class="strong" x="${Math.min(x(o.now),W-16)}" y="${T-10+(o.win&&Math.abs(x(o.now)-x(o.win[0]+o.win[1]/2))<70?10:0)}" text-anchor="middle">Now</text>`;
+ el.innerHTML=s+`<rect class="sel" y="${T}" height="${H-T-B}" width="${w}" style="fill:var(--ink);opacity:0"/>`;
+ const sel=el.querySelector('.sel'),pick=i=>{sel.setAttribute('x',x(i));sel.style.opacity=.12;$(read).textContent=o.tip(i)};
+ const move=e=>{const b=el.getBoundingClientRect(),i=Math.floor((e.clientX-b.left-L)/w);if(i>=0&&i<vals.length)pick(i)};
+ el.onpointermove=move;el.onpointerdown=move;pick(o.pick??vals.length-1);
 }
+function seg(){document.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st[s.dataset.k])))}
 function draw(){
- const {day,hist,recent,current}=state;if(!day)return;
- const n=$('len').value,b=day.cheapest_block[n],t=Date.now();
- $('now').textContent=current?'€'+current.price_eur_mwh.toFixed(0):'—';$('band').textContent=current?current.band:'no current price';
- $('block').textContent=hm(b.start)+'–'+hm(b.end);$('blockavg').textContent='avg €'+b.average_eur_mwh+', '+fmt(b.start,{day:'numeric',month:'short'});
- const h=day.hours,w=560/h.length,i0=h.findIndex(x=>x.start===b.start),len=parseInt(n),cur=(t-Date.parse(h[0].start))/36e5;
- bars('c1','r1',h.map(x=>x.price_eur_mwh),i=>COL[h[i].band],i=>[hm(h[i].start),`${dhm(h[i].start)}: €${h[i].price_eur_mwh} (${h[i].band})`],220,
-  `<rect x="${34+i0*w}" y="12" width="${len*w}" height="188" fill="none" stroke="currentColor" stroke-dasharray="4"/>`+(cur>=0&&cur<h.length?`<line x1="${34+cur*w}" x2="${34+cur*w}" y1="12" y2="200" stroke="currentColor" stroke-width="2"/>`:''));
- const last=recent[recent.length-1];$('imb').textContent='€'+last.price_eur_mwh.toFixed(0);$('niv').textContent=`${last.system} ${Math.abs(last.net_imbalance_volume).toFixed(0)} MWh at ${hm(last.start)}`;
- const lab=(i,v)=>[hm(recent[i].start),`${dhm(recent[i].start)}: ${v}`];
- bars('c2','r2',recent.map(x=>x.net_imbalance_volume),i=>recent[i].net_imbalance_volume>0?'#2a6fdb':'#e0662f',i=>lab(i,`${recent[i].system} ${Math.abs(recent[i].net_imbalance_volume)} MWh`),180);
- bars('c3','r3',recent.map(x=>x.price_eur_mwh),()=>'#8a5cc2',i=>lab(i,`€${recent[i].price_eur_mwh}`),180);
- bars('c4','r4',hist.map(x=>x.average),()=>'#2a6fdb',i=>{const d=fmt(hist[i].day+'T12:00Z',{day:'numeric',month:'short'});return [d,`${d}: avg €${hist[i].average} (min ${hist[i].min}, max ${hist[i].max})`]},180);
+ if(!D)return;seg();const now=Date.now(),all=D.all,cur=all.find(h=>Date.parse(h.start)<=now&&now<Date.parse(h.end)),n=+st.len;
+ const ahead=windows(all.filter(h=>Date.parse(h.end)>now),n),best=ahead[0];
+ $('now').textContent=cur?money(cur.price_eur_mwh):'—';
+ const b=$('band');b.textContent=cur?{cheap:'Cheap',normal:'Typical',dear:'Dear'}[cur.band]:'No price';b.style.background=cur?`var(--${cur.band==='normal'?'mid':cur.band})`:'var(--mid)';
+ $('advice').textContent=cur?{cheap:'Good time to run flexible loads.',normal:'Fine for essentials.',dear:'Hold flexible loads if you can.'}[cur.band]:'';
+ if(best){const wait=(Date.parse(best.start)-now)/36e5;$('nextl').textContent=`Cheapest ${n} h ahead`;$('next').textContent=hm(best.start)+'–'+hm(best.end);$('nexts').textContent=`${wait>0?'in '+Math.round(wait)+' h':'under way'} · ${money(best.avg)}`}
+ const last=D.recent[D.recent.length-1];$('sys').textContent=(last.system==='short'?'Short ':'Long ')+Math.abs(last.net_imbalance_volume).toFixed(0)+' MWh';$('syss').textContent=`at ${hm(last.start)} · ${money(last.price_eur_mwh)}`;
+ ['price','system','trend'].forEach(t=>$(t).hidden=t!==st.tab);
+ if(st.tab==='price'){
+  const day=D.days[st.day],h=day.hours,p=h.map(x=>x.price_eur_mwh),ws=windows(h,n),lo=ws[0],hi=ws[ws.length-1],ni=h.findIndex(x=>x===x&&Date.parse(x.start)<=now&&now<Date.parse(x.end));
+  chart('c1','r1',p.map(conv),{h:260,label:'Hourly day-ahead price',color:i=>`var(--${h[i].band==='normal'?'mid':h[i].band})`,x:i=>hm(h[i].start),win:[lo.i,n],avg:conv(avg(p)),now:ni<0?null:ni+(now-Date.parse(h[ni].start))/36e5,pick:ni<0?lo.i:ni,tip:i=>`${hm(h[i].start)}–${hm(h[i].end)} · ${money(p[i])}`});
+  const k=+$('kwh').value;$('kwhl').textContent=k+' kWh';$('save').textContent=`Save €${((hi.avg-lo.avg)*k/1000).toFixed(2)}: run ${hm(lo.start)}–${hm(lo.end)}, not ${hm(hi.start)}–${hm(hi.end)}`;
+  $('table').innerHTML=`<tr><th>Hour</th><th>${unit()}</th><th>Band</th></tr>`+h.map((x,i)=>`<tr><td>${hm(x.start)}</td><td>${conv(p[i]).toFixed(2)}</td><td>${x.band}</td></tr>`).join('');
+ }
+ if(st.tab==='system'){const r=D.recent,when=i=>F(r[i].start,{weekday:'short',hour:'2-digit',minute:'2-digit'});
+  chart('c2','r2',r.map(x=>x.net_imbalance_volume),{label:'Net imbalance volume',color:i=>r[i].net_imbalance_volume>0?'var(--dear)':'var(--cheap)',x:i=>hm(r[i].start),tip:i=>`${when(i)} · ${r[i].system} ${Math.abs(r[i].net_imbalance_volume).toFixed(1)} MWh`});
+  chart('c3','r3',r.map(x=>conv(x.price_eur_mwh)),{label:'Imbalance price',color:()=>'var(--cheap)',x:i=>hm(r[i].start),tip:i=>`${when(i)} · ${money(r[i].price_eur_mwh)}`});
+ }
+ if(st.tab==='trend'){const a=D.hist,d=i=>F(a[i].day+'T12:00Z',{day:'numeric',month:'short'});
+  chart('c4','r4',a.map(x=>conv(x.average)),{label:'Daily average price',color:()=>'var(--cheap)',x:d,tip:i=>`${d(i)} · ${money(a[i].average)}`});
+  chart('c5','r5',a.map(x=>conv(x.max-x.min)),{label:'Daily price spread',color:()=>'var(--cheap)',x:d,tip:i=>`${d(i)} · ${money(a[i].max-a[i].min)}`});
+ }
 }
 async function load(){
  try{
   const [idx,hist,recent]=await Promise.all([get('v1/index.json'),get('v1/history.json'),get('v1/imbalance/recent.json')]);
-  const days=[...idx.days].reverse(),recentDays=await Promise.all(days.slice(0,2).map(d=>get(`v1/signal/${d}.json`)));
-  const t=new Date().toISOString().slice(0,19)+'Z',all=recentDays.flatMap(d=>d.hours),current=all.find(h=>h.start<=t&&t<h.end);
-  $('day').replaceChildren(...days.map(d=>new Option(d,d)));
-  const want=picked&&days.includes(picked)?picked:days[0];$('day').value=want;
-  state={hist,recent,current,day:await get(`v1/signal/${want}.json`)};
-  $('stamp').textContent='Data built '+dhm(idx.generated)+'. Checks for updates every 5 minutes.';draw();
+  const names=idx.days.slice(-3),list=await Promise.all(names.map(d=>get(`v1/signal/${d}.json`))),days={};list.forEach(d=>days[d.trading_day]=d);
+  const all=list.flatMap(d=>d.hours),now=Date.now(),today=names.find(n=>days[n].hours.some(h=>Date.parse(h.start)<=now&&now<Date.parse(h.end)));
+  D={days,all,hist,recent};if(!days[st.day])st.day=today||names[names.length-1];
+  $('days').replaceChildren(...names.map(n=>{const b=document.createElement('button');b.dataset.v=n;const i=names.indexOf(n),ti=names.indexOf(today);b.textContent=n===today?'Today':ti>=0&&i===ti+1?'Tomorrow':dm(n+'T12:00Z');return b}));
+  $('stamp').textContent='Data built '+F(idx.generated,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · refreshes itself';draw();
  }catch(e){$('stamp').textContent='Could not load the latest data. Retrying in 5 minutes.'}
 }
-$('day').onchange=async e=>{picked=e.target.value;state.day=await get(`v1/signal/${picked}.json`);draw()};
-$('len').onchange=draw;load();setInterval(load,3e5);
+document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b){st[b.parentNode.dataset.k]=b.dataset.v;draw()}});
+$('kwh').oninput=draw;addEventListener('resize',draw);load();setInterval(load,3e5);setInterval(draw,6e4);
 </script>
