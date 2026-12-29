@@ -1,8 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Irish price signals</title>
 <style>
-:root{color-scheme:light dark;--bg:#f4f4f1;--card:#fff;--ink:#14140f;--mut:#62615b;--grid:#e4e3de;--line:#d6d5cf;--cheap:#2a78d6;--mid:#b9b8b0;--dear:#eb6834}
-@media(prefers-color-scheme:dark){:root{--bg:#0f0f0e;--card:#1a1a19;--ink:#f5f4ee;--mut:#aaa9a0;--grid:#2c2c2a;--line:#383835;--cheap:#3987e5;--mid:#6a6963;--dear:#d95926}}
+:root{color-scheme:dark;--bg:#070b14;--card:#111827;--ink:#f8fafc;--mut:#9aa7bd;--grid:#1e293b;--line:#334155;--cheap:#0ea5a0;--mid:#475569;--dear:#e8590c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
 main{max-width:760px;margin:auto;padding:12px}
 h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:0 0 2px}.mut{color:var(--mut);font-size:13px}
@@ -17,19 +16,24 @@ svg{width:100%;display:block;touch-action:pan-y;user-select:none}svg text{fill:v
 .leg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
 input[type=range]{width:100%}table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}td,th{padding:4px;text-align:right;border-bottom:1px solid var(--line)}
 code{word-break:break-all;font-size:13px}
+body{background:radial-gradient(90% 40% at 50% 0,#15233f,transparent) no-repeat,var(--bg)}
+h1{font-size:15px;letter-spacing:.12em;text-transform:uppercase}
+.card{border:1px solid #1f2a3d}
+.go,.stop{border-radius:18px;padding:14px}.go{background:linear-gradient(150deg,#0b4f55,#0d2b3a);border:1px solid #14b8b0}.stop{background:linear-gradient(150deg,#5a2410,#2a1620);border:1px solid #f97316}
+.go span,.stop span{display:block;font-size:13px;font-weight:800;letter-spacing:.14em}.go b,.stop b{display:block;font-size:23px;white-space:nowrap}.go small,.stop small{font-size:15px;color:#dbe4f0}
+.b{filter:drop-shadow(0 0 3px #0008)}.lit{filter:drop-shadow(0 0 5px currentColor)}
+.now{display:flex;align-items:center;gap:10px;margin:10px 2px;font-size:15px}.now b{font-size:22px}
 </style>
 <main>
 <h1>Irish electricity price signals</h1><div class="mut" id="stamp">Loading…</div>
-<div class="card hero"><div class="mut">Wholesale day-ahead price now</div><b id="now">—</b><span class="pill" id="band"></span> <span id="advice"></span></div>
-<div class="two"><div class="card"><div class="mut" id="nextl">Best time ahead</div><b id="next">—</b><div class="mut" id="nexts"></div></div>
-<div class="card"><div class="mut">System right now</div><b id="sys">—</b><div class="mut" id="syss"></div></div></div>
+<section id="answer"><div class="seg" id="days" data-k="day"></div>
+<div class="two"><div class="go"><span>▼ RUN</span><b id="run">—</b><small id="runp"></small></div><div class="stop"><span>▲ AVOID</span><b id="avoid">—</b><small id="avoidp"></small></div></div></section>
+<div class="now"><span>Now</span><b id="now">—</b><span class="pill" id="band"></span></div>
 <div class="seg" id="tabs" data-k="tab"><button data-v="price">Price</button><button data-v="system">System</button><button data-v="trend">30 days</button></div>
-<div class="seg" data-k="unit"><button data-v="ckwh">c/kWh</button><button data-v="mwh">€/MWh</button></div>
 <section id="price">
-<div class="seg" id="days" data-k="day"></div>
+<div class="card"><h2>Price through the day</h2><div class="mut" id="cu">Tap or drag across the bars</div><div class="read" id="r1"></div><svg id="c1"></svg>
+<div class="leg"><span><i style="background:var(--cheap)"></i>Run</span><span><i style="background:var(--mid)"></i>Other hours</span><span><i style="background:var(--dear)"></i>Avoid</span><span>┄ day average</span></div></div>
 <div class="seg" data-k="len"><button data-v="2">2 h window</button><button data-v="3">3 h window</button><button data-v="4">4 h window</button></div>
-<div class="card"><h2>Price through the day</h2><div class="mut">Tap or drag across the bars</div><div class="read" id="r1"></div><svg id="c1"></svg>
-<div class="leg"><span><i style="background:var(--cheap)"></i>6 cheapest hours</span><span><i style="background:var(--mid)"></i>Typical</span><span><i style="background:var(--dear)"></i>6 dearest hours</span><span>┄ day average</span></div></div>
 <div class="card"><h2>What shifting is worth</h2><div class="mut">Energy you can move: <strong id="kwhl"></strong></div><input type="range" id="kwh" min="1" max="60" value="10" aria-label="Energy to shift in kWh">
 <div class="read" id="save"></div><div class="mut">Cheapest window against dearest window on this day. Wholesale element only: your bill changes only if your tariff passes it through.</div></div>
 <details class="card"><summary>Hourly table</summary><table id="table"></table></details>
@@ -40,6 +44,7 @@ code{word-break:break-all;font-size:13px}
 </section>
 <section id="trend" hidden><div class="card"><h2>Daily average day-ahead price</h2><div class="read" id="r4"></div><svg id="c4"></svg></div>
 <div class="card"><h2>Daily spread (high minus low)</h2><div class="mut">The bigger the spread, the more shifting is worth.</div><div class="read" id="r5"></div><svg id="c5"></svg></div></section>
+<div class="seg" data-k="unit"><button data-v="ckwh">c/kWh</button><button data-v="mwh">€/MWh</button></div>
 <div class="card mut">Devices: <code>v1/signal/latest.json</code>. Source SEMO. Wholesale prices, not a retail tariff. Irish time. No warranty.</div>
 </main>
 <script>
@@ -58,13 +63,13 @@ function chart(id,read,vals,o){
  const y=v=>T+(H-T-B)*(hi-v)/(hi-lo),w=(W-L-R)/vals.length,x=i=>L+i*w,gap=w>5?2:.5;
  el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.setAttribute('height',H);el.setAttribute('role','img');el.setAttribute('aria-label',o.label);
  let s=t.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--grid)"/><text x="${L-5}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('');
- if(o.win)s+=`<rect x="${x(o.win[0])}" y="${T-4}" width="${w*o.win[1]}" height="${H-T-B+4}" rx="6" style="fill:var(--cheap);opacity:.13"/><text class="strong" x="${Math.min(Math.max(x(o.win[0]+o.win[1]/2),L+52),W-58)}" y="12" text-anchor="middle">Cheapest ${o.win[1]} h</text>`;
+ (o.wins||[]).forEach(q=>{s+=`<rect x="${x(q.i)}" y="${T-4}" width="${w*q.n}" height="${H-T-B+4}" rx="6" style="fill:var(--${q.c});opacity:.18"/><text class="strong" x="${Math.min(Math.max(x(q.i+q.n/2),L+24),W-30)}" y="12" text-anchor="middle">${q.t}</text>`});
  s+=vals.map((v,i)=>{const top=Math.min(y(v),y(0)),h=Math.max(1,Math.abs(y(v)-y(0))),bw=Math.max(1,w-gap),r=Math.min(4,bw/2,h),px=x(i)+gap/2;
   const d=v>=0?`M${px},${top+h}v${-(h-r)}q0,${-r} ${r},${-r}h${bw-2*r}q${r},0 ${r},${r}v${h-r}z`:`M${px},${top}h${bw}v${h-r}q0,${r} ${-r},${r}h${-(bw-2*r)}q${-r},0 ${-r},${-r}z`;
   return `<path class="b" d="${d}" style="fill:${o.color(i)}"/>`}).join('');
  if(o.avg!=null)s+=`<line x1="${L}" x2="${W-R}" y1="${y(o.avg)}" y2="${y(o.avg)}" style="stroke:var(--ink);opacity:.55" stroke-dasharray="4 4"/>`;
  const step=Math.ceil(vals.length/(W<500?5:9));s+=vals.map((v,i)=>i%step?'':`<text x="${x(i)+w/2}" y="${H-5}" text-anchor="middle">${o.x(i)}</text>`).join('');
- if(o.now!=null)s+=`<line x1="${x(o.now)}" x2="${x(o.now)}" y1="${T}" y2="${H-B}" style="stroke:var(--ink)" stroke-width="2"/><text class="strong" x="${Math.min(x(o.now),W-16)}" y="${T-10+(o.win&&Math.abs(x(o.now)-x(o.win[0]+o.win[1]/2))<70?10:0)}" text-anchor="middle">Now</text>`;
+ if(o.now!=null)s+=`<line x1="${x(o.now)}" x2="${x(o.now)}" y1="${T}" y2="${H-B}" style="stroke:var(--ink)" stroke-width="2"/><circle cx="${x(o.now)}" cy="${T}" r="5" style="fill:var(--ink)"/>`;
  el.innerHTML=s+`<rect class="sel" y="${T}" height="${H-T-B}" width="${w}" style="fill:var(--ink);opacity:0"/>`;
  const sel=el.querySelector('.sel'),pick=i=>{sel.setAttribute('x',x(i));sel.style.opacity=.12;$(read).textContent=o.tip(i)};
  const move=e=>{const b=el.getBoundingClientRect(),i=Math.floor((e.clientX-b.left-L)/w);if(i>=0&&i<vals.length)pick(i)};
@@ -73,16 +78,15 @@ function chart(id,read,vals,o){
 function seg(){document.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st[s.dataset.k])))}
 function draw(){
  if(!D)return;seg();const now=Date.now(),all=D.all,cur=all.find(h=>Date.parse(h.start)<=now&&now<Date.parse(h.end)),n=+st.len;
- const ahead=windows(all.filter(h=>Date.parse(h.end)>now),n),best=ahead[0];
+ const sh=D.days[st.day].hours,sw=windows(sh,n),go=sw[0],no=sw[sw.length-1];
+ $('run').textContent=hm(go.start)+'–'+hm(go.end);$('runp').textContent=money(go.avg);$('avoid').textContent=hm(no.start)+'–'+hm(no.end);$('avoidp').textContent=money(no.avg);$('answer').hidden=st.tab!=='price';
  $('now').textContent=cur?money(cur.price_eur_mwh):'—';
  const b=$('band');b.textContent=cur?{cheap:'Cheap',normal:'Typical',dear:'Dear'}[cur.band]:'No price';b.style.background=cur?`var(--${cur.band==='normal'?'mid':cur.band})`:'var(--mid)';
- $('advice').textContent=cur?{cheap:'Good time to run flexible loads.',normal:'Fine for essentials.',dear:'Hold flexible loads if you can.'}[cur.band]:'';
- if(best){const wait=(Date.parse(best.start)-now)/36e5;$('nextl').textContent=`Cheapest ${n} h ahead`;$('next').textContent=hm(best.start)+'–'+hm(best.end);$('nexts').textContent=`${wait>0?'in '+Math.round(wait)+' h':'under way'} · ${money(best.avg)}`}
- const last=D.recent[D.recent.length-1];$('sys').textContent=(last.system==='short'?'Short ':'Long ')+Math.abs(last.net_imbalance_volume).toFixed(0)+' MWh';$('syss').textContent=`at ${hm(last.start)} · ${money(last.price_eur_mwh)}`;
  ['price','system','trend'].forEach(t=>$(t).hidden=t!==st.tab);
  if(st.tab==='price'){
-  const day=D.days[st.day],h=day.hours,p=h.map(x=>x.price_eur_mwh),ws=windows(h,n),lo=ws[0],hi=ws[ws.length-1],ni=h.findIndex(x=>x===x&&Date.parse(x.start)<=now&&now<Date.parse(x.end));
-  chart('c1','r1',p.map(conv),{h:260,label:'Hourly day-ahead price',color:i=>`var(--${h[i].band==='normal'?'mid':h[i].band})`,x:i=>hm(h[i].start),win:[lo.i,n],avg:conv(avg(p)),now:ni<0?null:ni+(now-Date.parse(h[ni].start))/36e5,pick:ni<0?lo.i:ni,tip:i=>`${hm(h[i].start)}–${hm(h[i].end)} · ${money(p[i])}`});
+  const day=D.days[st.day],h=day.hours,p=h.map(x=>x.price_eur_mwh),ws=windows(h,n),lo=ws[0],hi=ws[ws.length-1],ni=h.findIndex(x=>Date.parse(x.start)<=now&&now<Date.parse(x.end));
+  chart('c1','r1',p.map(conv),{h:320,label:'Hourly day-ahead price',color:i=>`var(--${i>=lo.i&&i<lo.i+n?'cheap':i>=hi.i&&i<hi.i+n?'dear':'mid'})`,x:i=>hm(h[i].start),wins:[{i:lo.i,n,c:'cheap',t:'RUN'},{i:hi.i,n,c:'dear',t:'AVOID'}],avg:conv(avg(p)),now:ni<0?null:ni+(now-Date.parse(h[ni].start))/36e5,pick:ni<0?lo.i:ni,tip:i=>`${hm(h[i].start)}–${hm(h[i].end)} · ${money(p[i])}`});
+  $('cu').textContent=unit()+' · tap or drag across the bars';
   const k=+$('kwh').value;$('kwhl').textContent=k+' kWh';$('save').textContent=`Save €${((hi.avg-lo.avg)*k/1000).toFixed(2)}: run ${hm(lo.start)}–${hm(lo.end)}, not ${hm(hi.start)}–${hm(hi.end)}`;
   $('table').innerHTML=`<tr><th>Hour</th><th>${unit()}</th><th>Band</th></tr>`+h.map((x,i)=>`<tr><td>${hm(x.start)}</td><td>${conv(p[i]).toFixed(2)}</td><td>${x.band}</td></tr>`).join('');
  }
@@ -100,7 +104,7 @@ async function load(){
   const [idx,hist,recent]=await Promise.all([get('v1/index.json'),get('v1/history.json'),get('v1/imbalance/recent.json')]);
   const names=idx.days.slice(-3),list=await Promise.all(names.map(d=>get(`v1/signal/${d}.json`))),days={};list.forEach(d=>days[d.trading_day]=d);
   const all=list.flatMap(d=>d.hours),now=Date.now(),today=names.find(n=>days[n].hours.some(h=>Date.parse(h.start)<=now&&now<Date.parse(h.end)));
-  D={days,all,hist,recent};if(!days[st.day])st.day=today||names[names.length-1];
+  D={days,all,hist,recent};if(!days[st.day])st.day=names[names.length-1];
   $('days').replaceChildren(...names.map(n=>{const b=document.createElement('button');b.dataset.v=n;const i=names.indexOf(n),ti=names.indexOf(today);b.textContent=n===today?'Today':ti>=0&&i===ti+1?'Tomorrow':dm(n+'T12:00Z');return b}));
   $('stamp').textContent='Data built '+F(idx.generated,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · refreshes itself';draw();
  }catch(e){$('stamp').textContent='Could not load the latest data. Retrying in 5 minutes.'}
