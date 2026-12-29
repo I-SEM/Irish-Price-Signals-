@@ -62,6 +62,12 @@ def write(path, obj):
     with open(path, "w") as f:
         json.dump(obj, f, indent=1)
 
+def co2(day):
+    q = urllib.parse.urlencode({"region": "ROI", "chartType": "co2", "dateRange": "day",
+        "dateFrom": day + " 00:00", "dateTo": day + " 23:59", "areas": "co2intensity"})
+    rows = json.loads(get("https://www.smartgriddashboard.com/api/chart/?" + q))["Rows"]
+    return [[r["EffectiveTime"][12:17], r["Value"]] for r in rows if r["Value"] is not None]
+
 def system():
     """Day-ahead forecasts (SEMO) and today's actuals (EirGrid) for the story page."""
     out = {"generated": iso(datetime.now(timezone.utc)), "ahead": [], "today": {}}
@@ -87,6 +93,11 @@ def system():
                 if r["Value"] is not None and (field is None or r["FieldName"] == field)]
         except Exception as e:
             print(key, "unavailable", e, file=sys.stderr)
+    try:                                             # last complete day of grid CO2 intensity (g/kWh)
+        y = (datetime.now(ZoneInfo("Europe/Dublin")) - timedelta(days=1)).strftime("%d-%b-%Y")
+        out["co2_prev"] = {"date": y, "values": co2(y)}
+    except Exception as e:
+        print("co2 unavailable", e, file=sys.stderr)
     try:                                             # flows per link, + = into the island
         q = urllib.parse.urlencode({"region": "ALL", "chartType": "interconnection", "dateRange": "day",
             "dateFrom": day + " 00:00", "dateTo": day + " 23:59", "areas": "interconnection"})
