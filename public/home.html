@@ -40,13 +40,20 @@ nav.seg a{font-size:13px;padding:8px 2px;white-space:nowrap}
 .tile[aria-pressed=true]{color:#5eead4;border-color:#14b8b0;background:linear-gradient(150deg,#0b4f55,#0d2b3a)}.tile[aria-pressed=true] b{color:#fff}.tile[aria-pressed=true]::after{content:"✓";position:absolute;top:8px;right:12px;font-weight:800}
 .tile.house{grid-column:1/-1}
 .sz{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0}.sz button{font:inherit;width:42px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--grid);color:var(--ink)}.sz strong{display:inline-block;min-width:84px;text-align:center}
+.go[hidden]{display:none}.go{display:block;width:100%;font:inherit;font-size:19px;font-weight:800;color:#fff;background:#c2410c;border:0;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 6px 20px #c2410c55}
+#plan h2{font-size:22px;margin:18px 0 4px}.tg{display:flex;gap:6px;margin:10px 0}.tg button{flex:1;font:inherit;font-size:14px;padding:10px 2px;border-radius:10px;border:1px solid var(--line);background:var(--grid);color:var(--mut)}.tg button[aria-pressed=true]{background:#0b4f55;border-color:#14b8b0;color:#fff}
+.st{display:flex;gap:12px;background:var(--card);border:1px solid #1f2a3d;border-radius:14px;padding:12px;margin:8px 0;align-items:center}.st svg{flex:none;width:36px;height:36px;fill:none;stroke:#5eead4;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.st b{display:block}.st span{color:#5eead4;font-size:18px;font-weight:800}
+.save{background:#0d2b22;border:1px solid #199e70;border-radius:14px;padding:12px;margin:10px 0}.save b{font-size:26px;display:block}
+.more{display:block;text-align:center;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;color:var(--ink);text-decoration:none;font-weight:700}
 </style>
 <main><h1>My home</h1><div class="mut">Tap what you have</div>
 <nav class="seg"><a href="./">Overview</a><a aria-current="page" href="home.html">My home</a><a href="dynamics.html">Dynamics</a><a href="signal.html">Price</a><a href="tariffs.html">Tariffs</a></nav>
 <div class="tiles" id="tiles"></div>
 <div class="card" id="sizes"></div>
-<div class="card"><div class="mut" id="combo"></div><div class="big" id="does"></div><a href="schedule.html" style="display:block;margin-top:10px;color:#5eead4;font-weight:700">See my half-hour schedule →</a><a href="strategy.html" style="display:block;margin-top:10px;color:#5eead4;font-weight:700">See my strategy →</a><div class="mut" style="margin-top:8px">Choices stay on this device.</div></div>
+<button class="go" id="go">Show my plan →</button>
+<section id="plan" hidden></section>
 </main>
+<script src="engine.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const T=[
@@ -55,19 +62,52 @@ const T=[
  ['ev','EV','<path d="M8 44V34l7-14h30l9 14v10H8zM15 34h38M14 44v7h8v-7M42 44v7h8v-7M32 22l-4 8h7l-4 8"/>','Charger',7.4,3.7,22,null,'kW'],
  ['hp','Heat pump','<rect x="6" y="14" width="52" height="34" rx="5"/><circle cx="25" cy="31" r="11"/><path d="M25 22v18M16 31h18M43 23h8M43 31h8M43 39h8M14 48v6M50 48v6"/>','Output',8,4,16,2,'kW'],
  ['bat','Battery','<rect x="14" y="12" width="36" height="46" rx="6"/><path d="M26 12V6h12v6M34 22l-9 15h14l-9 15"/>','Capacity',10,5,30,5,'kWh']];
-// combination number and action, keyed by pv,ev,hp,bat
-const C={'0000':[1,'Shifts appliances and hot water'],'1000':[2,'Runs appliances on solar'],'0100':[3,'Charges the car at cheapest times'],'0010':[4,'Pre-heats before the peak'],'0001':[5,'Charges cheap, covers the peak'],'1100':[6,'Solar first, night top-up'],'1010':[7,'Puts solar into heat and hot water'],'1001':[8,'Stores surplus solar'],'0110':[9,'Staggers car and heating to limit peak'],'0101':[10,'Charges car and battery when cheap'],'0011':[11,'Battery runs the heat pump at peak'],'1110':[12,'Splits solar and staggers loads'],'1101':[13,'Sends solar to battery and car'],'1011':[14,'Solar and battery feed the heating'],'0111':[15,'Shifts everything and caps imports'],'1111':[16,'Optimises everything together']};
 let st={on:{},v:{}};try{st=JSON.parse(localStorage.getItem('myhome'))||st}catch(e){}
 function draw(){
  $('tiles').innerHTML=T.map(([k,n,i])=>`<button class="tile ${k}" data-k="${k}" aria-pressed="${k==='house'||!!st.on[k]}"><svg viewBox="0 0 64 64" aria-hidden="true">${i}</svg><b>${n}</b></button>`).join('');
  const sel=T.filter(t=>t[3]&&st.on[t[0]]);$('sizes').hidden=!sel.length;
  $('sizes').innerHTML=sel.map(([k,n,,l,d,,,,u])=>`<div class="sz"><span>${n}<div class="mut">${l}</div></span><span><button data-m="${k}" data-d="-1" aria-label="Less ${n}">−</button><strong>${st.v[k]??d} ${u}</strong><button data-m="${k}" data-d="1" aria-label="More ${n}">+</button></span></div>`).join('');
- const c=C[['pv','ev','hp','bat'].map(k=>st.on[k]?1:0).join('')];$('combo').textContent=`Combination ${c[0]} of 16: your energy manager`;$('does').textContent=c[1];
+ if(shown)plan();
  try{localStorage.setItem('myhome',JSON.stringify(st))}catch(e){}
 }
 document.addEventListener('click',e=>{const t=e.target.closest('.tile'),m=e.target.closest('[data-m]');
  if(t&&t.dataset.k!=='house'){st.on[t.dataset.k]=!st.on[t.dataset.k];draw()}
  if(m){const [k,,,,d,lo,hi,step]=T.find(t=>t[0]===m.dataset.m),up=+m.dataset.d;let v=st.v[k]??d;
   if(k==='ev'){const L=[3.7,7.4,11,22];v=L[Math.max(0,Math.min(3,L.indexOf(v)+up))]}else v=Math.max(lo,Math.min(hi,v+up*step));st.v[k]=v;draw()}});
+let shown=false,data=null;
+const clock=i=>String(Math.floor(i/2)%24).padStart(2,'0')+':'+(i%2?'30':'00');
+// merge runs separated by one half hour, keep the two longest, in time order
+function when(a){const r=[];a.forEach((v,i)=>{if(!v)return;const l=r[r.length-1];l&&i-l[1]<=1?l[1]=i+1:r.push([i,i+1])});
+ return r.sort((x,y)=>(y[1]-y[0])-(x[1]-x[0])).slice(0,2).sort((x,y)=>x[0]-y[0]).map(([p,q])=>clock(p)+'–'+clock(q)).join(' and ')}
+async function fetchData(){const get=p=>fetch(p+'?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()});
+ const[n,sys]=await Promise.all([get('v1/signal/latest.json'),get('v1/system.json')]);
+ const price=Array(48).fill(null),co2=Array(48).fill(null);
+ for(const h of n.hours){const k=+new Date(h.start).toLocaleTimeString('en-IE',{timeZone:'Europe/Dublin',hour:'2-digit'}).slice(0,2);
+  for(const i of[2*k,2*k+1])price[i]=(k>=23||k<8?8.52:k>=17&&k<19?22.55:19.81)+Math.min(h.price_c_kwh,50)*1.09}
+ for(const[t,v]of sys.co2_prev.values)co2[+t.slice(0,2)*2+(t.slice(3)>='30'?1:0)]=v;
+ for(const a of[price,co2])for(let i=0;i<48;i++)if(a[i]==null)a[i]=a[i-1]??a.find(v=>v!=null);
+ const m=+n.trading_day.slice(5,7);return{date:n.trading_day,price,co2,season:[11,12,1,2].includes(m)?'w':[5,6,7,8].includes(m)?'u':'s'}}
+function plan(){
+ const el=$('plan');if(!data){el.innerHTML='<div class="mut">Loading prices…</div>';return}
+ const kit={},size={};for(const t of T.slice(1)){kit[t[0]]=!!st.on[t[0]];size[t[0]]=st.v[t[0]]??t[4]}
+ const day=st.day||'out',o={season:data.season,day,goal:'cost',kit,size,price:data.price,co2:data.co2},a=run(o,false),b=run(o,true);
+ const d=new Date(data.date+'T12:00Z'),diff=Math.round((Date.parse(data.date)-Date.parse(new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Dublin'})))/864e5);
+ const name=diff===1?'tomorrow':diff===0?'today':'on '+d.toLocaleDateString('en-IE',{day:'numeric',month:'short'});
+ const icon=k=>T.find(t=>t[0]===k)[2],steps=[];
+ const add=(k,title,arr)=>{const t=when(arr);if(t)steps.push([arr.findIndex(v=>v),k,title,t])};
+ if(kit.bat){add('bat','Charge the battery',b.ch.map(v=>v>.05));add('bat','Run the home from the battery',b.dis.map(v=>v>.05))}
+ if(kit.ev)add('ev','Charge the car',b.ev.map(v=>v>.05));
+ if(kit.hp){const top=Math.max(...b.hp);add('hp','Boost the heating',b.hp.map(v=>v>=top*.6))}
+ add('house','Run washing and dishwasher',b.app.map(v=>v>0));
+ steps.sort((x,y)=>x[0]-y[0]);
+ el.innerHTML=`<h2>Do this ${name}</h2><div class="mut">Set these as timers on your devices. Nothing is sent to them automatically.</div>
+ <div class="tg"><button data-day="out" aria-pressed="${day==='out'}">Out by day</button><button data-day="home" aria-pressed="${day==='home'}">Home by day</button></div>`
+ +steps.map(([,k,n,t])=>`<div class="st"><svg viewBox="0 0 64 64" aria-hidden="true">${icon(k)}</svg><div><b>${n}</b><span>${t}</span></div></div>`).join('')
+ +`<div class="save">Estimated saving for the day<b>€${Math.max(0,a.cost-b.cost).toFixed(2)}</b><div class="mut">Compared with not timing anything. Typical home, Electric Ireland base + day-ahead price.</div></div>
+ <a class="more" href="schedule.html">See the chart and change supplier</a><a class="more" href="strategy.html">Why this works</a>`;
+}
+$('go').onclick=async()=>{shown=true;$('go').hidden=true;$('plan').hidden=false;plan();$('plan').scrollIntoView({behavior:'smooth'});
+ try{data=data||await fetchData();plan();$('plan').scrollIntoView({behavior:'smooth'})}catch(e){$('plan').innerHTML='<div class="mut">Could not load prices. Reload to try again.</div>'}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b){st.day=b.dataset.day;draw()}});
 draw();
 </script>

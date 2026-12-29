@@ -70,7 +70,7 @@ const K=['pv','ev','hp','bat'],NM={pv:'PV',ev:'EV',hp:'HP',bat:'Battery'};
 const USE=[['house','House','#3987e5'],['hp','Heat pump','#d95926'],['ev','Car','#199e70'],['app','Washing, dishes','#c98500'],['ch','Battery charge','#d55181']];
 let me={on:{pv:1,ev:1,hp:1,bat:1},v:{}};try{me=JSON.parse(localStorage.getItem('myhome'))||me}catch(e){}
 const size={pv:me.v.pv??5,ev:me.v.ev??7.4,hp:me.v.hp??8,bat:me.v.bat??10};
-let kit={...me.on},day='out',goal='cost',sel='now',sup=0,data={};
+let kit={...me.on},day=me.day||'out',goal='cost',sel='now',sup=0,data={};
 $('sup').innerHTML=S.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('');
 const time=i=>String(Math.floor(i/2)%24).padStart(2,'0')+':'+(i%2?'30':'00');
 const spans=a=>{const r=[];a.forEach((v,i)=>{if(v<.05)return;const l=r[r.length-1];l&&l[1]===i?l[1]=i+1:r.push([i,i+1])});return r.map(([a,b])=>time(a)+'–'+time(b)).join(', ')};
