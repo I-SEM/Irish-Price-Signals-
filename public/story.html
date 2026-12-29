@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Irish system story</title>
+<style>
+:root{color-scheme:dark;--bg:#070b14;--card:#111827;--ink:#f8fafc;--mut:#9aa7bd;--grid:#1e293b;--line:#334155;--cheap:#0ea5a0;--mid:#475569;--dear:#e8590c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:12px}
+h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:0 0 2px}.mut{color:var(--mut);font-size:13px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:10px 0}
+.hero b{display:block;font-size:44px;line-height:1.1}.pill{display:inline-block;border-radius:99px;padding:2px 12px;font-weight:600;color:#fff;font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two .card{margin:0}.two b{display:block;font-size:22px}
+.seg{display:flex;gap:4px;background:var(--grid);padding:4px;border-radius:12px;margin:10px 0}
+.seg button{flex:1;font:inherit;font-size:14px;border:0;border-radius:9px;padding:8px 4px;background:none;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600}
+svg{width:100%;display:block;touch-action:pan-y;user-select:none}svg text{fill:var(--mut);font-size:12px}svg text.strong{fill:var(--ink);font-weight:600}
+.read{font-size:18px;font-weight:600;min-height:26px;margin:4px 0}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+input[type=range]{width:100%}table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}td,th{padding:4px;text-align:right;border-bottom:1px solid var(--line)}
+code{word-break:break-all;font-size:13px}
+body{background:radial-gradient(90% 40% at 50% 0,#15233f,transparent) no-repeat,var(--bg)}
+h1{font-size:15px;letter-spacing:.12em;text-transform:uppercase}
+.card{border:1px solid #1f2a3d}
+.go,.stop{border-radius:18px;padding:14px}.go{background:linear-gradient(150deg,#0b4f55,#0d2b3a);border:1px solid #14b8b0}.stop{background:linear-gradient(150deg,#5a2410,#2a1620);border:1px solid #f97316}
+.go span,.stop span{display:block;font-size:13px;font-weight:800;letter-spacing:.14em}.go b,.stop b{display:block;font-size:23px;white-space:nowrap}.go small,.stop small{font-size:15px;color:#dbe4f0}
+.b{filter:drop-shadow(0 0 3px #0008)}.lit{filter:drop-shadow(0 0 5px currentColor)}
+.now{display:flex;align-items:center;gap:10px;margin:10px 2px;font-size:15px}.now b{font-size:22px}
+nav a{flex:1;text-align:center;text-decoration:none;color:var(--mut);padding:8px;border-radius:9px;font-size:14px}nav a[aria-current]{background:var(--card);color:var(--ink);font-weight:600}
+:root{--res:#d97706;--wind:#0e9f9a;--line2:#f8fafc}
+.big{font-size:21px;font-weight:700;line-height:1.3}
+.ch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ch div{background:var(--card);border:1px solid #1f2a3d;border-radius:14px;padding:10px;font-size:13px;color:var(--mut)}.ch b{display:block;font-size:19px;color:var(--ink)}
+.d{display:grid;grid-template-columns:30px 1fr 92px;gap:8px;align-items:center}.d i{font-style:normal;font-size:20px;font-weight:800;color:var(--mut)}.d b{display:block;font-size:19px}.d small{color:var(--mut);display:block;font-size:13px}.d.key{border-color:var(--res);background:linear-gradient(150deg,#3b2408,#111827)}
+</style>
+<main><h1>The system story</h1><div class="mut" id="stamp">Loading…</div>
+<nav class="seg"><a href="./">1 · Signal</a><a aria-current="page" href="story.html">2 · System story</a></nav>
+<div class="card"><div class="mut" id="dl">Day ahead</div><div class="big" id="head">—</div></div>
+<div class="ch" id="chap"></div>
+<div class="card"><h2>Residual demand sets the tone</h2><div class="mut">Demand minus wind forecast, MW. Solar not included. Turbines often get turned down, so the real figure can be much higher. Tap to read.</div><div class="read" id="r1"></div><svg id="c1"></svg>
+<h2>…and the day-ahead price follows</h2><div class="mut">c/kWh</div><div class="read" id="r2"></div><svg id="c2"></svg></div>
+<div class="card"><h2>In day: what is actually happening</h2><div class="mut">Today's residual demand: demand minus wind and solar, MW</div><div class="read" id="r3"></div><svg id="c3"></svg></div>
+<h2 style="margin:16px 2px 0">Ten dynamics to watch</h2><div id="ten"></div>
+<div class="card mut">SEMO forecasts and prices, EirGrid actuals (ROI), Open-Meteo temperature (Dublin). Irish time. No warranty.</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const get=p=>fetch(p+(p.startsWith('http')?'':'?t='+Date.now())).then(r=>{if(!r.ok)throw 0;return r.json()});
+const F=(s,o)=>new Date(s).toLocaleString('en-IE',{timeZone:'Europe/Dublin',...o}),hm=s=>F(s,{hour:'2-digit',minute:'2-digit'});
+const avg=a=>a.reduce((s,x)=>s+x,0)/a.length,f=v=>Math.round(v).toLocaleString('en-IE');
+function chart(id,read,v,times,color,unit,h){
+ const el=$(id),W=el.clientWidth||340,L=40,T=8,B=20,hi=Math.max(...v,0),lo=Math.min(...v,0),step=(p=>[1,2,5,10].map(m=>m*p).find(s=>s>=(hi-lo)/4))(10**Math.floor(Math.log10((hi-lo||1)/4))),a=Math.floor(lo/step)*step,z=Math.ceil(hi/step)*step||1;
+ const y=x=>T+(h-T-B)*(z-x)/(z-a),w=(W-L-4)/v.length;el.setAttribute('viewBox',`0 0 ${W} ${h}`);el.setAttribute('height',h);
+ let s='';for(let t=a;t<=z;t+=step)s+=`<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" style="stroke:var(--grid)"/><text x="${L-5}" y="${y(t)+4}" text-anchor="end">${f(t)}</text>`;
+ s+=v.map((x,i)=>`<rect x="${L+i*w}" y="${Math.min(y(x),y(0))}" width="${Math.max(1,w-1)}" height="${Math.abs(y(x)-y(0))}" style="fill:${color}"/>`).join('');
+ s+=v.map((_,i)=>i%Math.ceil(v.length/5)?'':`<text x="${L+i*w}" y="${h-4}">${times[i]}</text>`).join('');
+ el.innerHTML=s+`<rect class="sel" y="${T}" width="${Math.max(2,w)}" height="${h-T-B}" style="fill:var(--ink);opacity:.35"/>`;
+ const sel=el.querySelector('.sel'),pick=i=>{sel.setAttribute('x',L+i*w);$(read).textContent=`${times[i]} · ${unit==='MW'?f(v[i]):v[i].toFixed(1)} ${unit}`};
+ el.onpointerdown=el.onpointermove=e=>{const i=Math.floor((e.clientX-el.getBoundingClientRect().left-L)/w);if(i>=0&&i<v.length)pick(i)};pick(v.indexOf(Math.max(...v)));
+}
+function spark(v){if(!v||v.length<2)return'<span></span>';const lo=Math.min(...v),d=Math.max(...v)-lo||1;return`<svg viewBox="0 0 92 36" style="width:92px"><polyline fill="none" style="stroke:var(--ink)" stroke-width="2" points="${v.map((x,i)=>(i*90/(v.length-1)+1)+','+(33-30*(x-lo)/d)).join(' ')}"/></svg>`}
+let D;
+function draw(){
+ if(!D)return;const {sys,day,rec,temp}=D,hours=day.hours,first=hours[0].start,end=hours[hours.length-1].end;
+ const A=sys.ahead.filter(x=>x.start>=first&&x.start<end),res=A.map(x=>x.demand-x.wind),price=hours.map(x=>x.price_c_kwh);
+ $('dl').textContent='Day ahead: '+F(day.trading_day+'T12:00Z',{weekday:'long',day:'numeric',month:'long'});
+ if(A.length){const share=avg(A.map(x=>x.wind/x.demand))*100,ip=res.indexOf(Math.max(...res)),il=res.indexOf(Math.min(...res));
+  $('head').textContent=`Forecast wind equals ${f(share)}% of demand. The squeeze is at ${hm(A[ip].start)}, with ${f(res[ip])} MW left for other sources. Easiest at ${hm(A[il].start)}, with ${f(res[il])} MW.`;
+  chart('c1','r1',res,A.map(x=>hm(x.start)),'var(--res)','MW',190);
+  $('chap').innerHTML=[['Night',23,7],['Day',7,17],['Evening',17,23]].map(([n,a,b])=>{const inb=s=>{const h=+hm(s).slice(0,2);return a>b?h>=a||h<b:h>=a&&h<b},ra=A.filter(x=>inb(x.start)),pa=hours.filter(x=>inb(x.start));return ra.length&&pa.length?`<div>${n}<b>${avg(pa.map(x=>x.price_c_kwh)).toFixed(1)}c</b>${f(avg(ra.map(x=>x.demand-x.wind)))} MW residual</div>`:''}).join('');
+ }else{$('head').textContent='Day-ahead forecasts are not available just now.'}
+ chart('c2','r2',price,hours.map(x=>hm(x.start)),'var(--mid)','c/kWh',150);
+ const t=sys.today,m=k=>new Map(t[k]||[]),dem=t.demand||[],wd=m('wind'),so=m('solar');
+ const T=dem.filter(([k])=>wd.has(k)),tr=T.map(([k,v])=>v-wd.get(k)-(so.get(k)||0));
+ if(T.length)chart('c3','r3',tr,T.map(x=>x[0]),'var(--res)','MW',170);else $('r3').textContent='No actuals yet';
+ const vals=k=>(t[k]||[]).map(x=>x[1]),last=a=>a[a.length-1];
+ const wf=m('wind_forecast'),gap=(t.wind||[]).filter(([k])=>wf.has(k)).map(([k,v])=>v-wf.get(k)),niv=rec.map(x=>x.net_imbalance_volume),l=rec[rec.length-1];
+ const dam=D.allHours.find(h=>h.start<=l.start&&l.start<h.end),spread=dam?l.price_eur_mwh-dam.price_eur_mwh:null;
+ const mw=a=>a.length?f(last(a))+' MW':'No data';
+ const list=[
+  ['Residual demand',tr.length?f(last(tr))+' MW':'No data','What gas and imports must cover. Higher means dearer.',tr,1],
+  ['Wind',mw(vals('wind')),gap.length?`${f(Math.abs(last(gap)))} MW ${last(gap)<0?'below':'above'} forecast (includes turbines turned down)`:'More wind, lower price',vals('wind')],
+  ['Demand',mw(vals('demand')),'Peaks push price up',vals('demand')],
+  ['Interconnectors',mw(vals('imports')),vals('imports').length?(last(vals('imports'))>=0?'Importing':'Exporting'):'',vals('imports')],
+  ['Solar',mw(vals('solar')),'Trims daytime residual demand',vals('solar')],
+  ['Temperature',temp?temp.now.toFixed(0)+' °C':'No data','Colder means more heating demand',temp&&temp.v],
+  ['System short or long',(l.system==='short'?'Short ':'Long ')+Math.abs(l.net_imbalance_volume).toFixed(1)+' MWh',,`At ${hm(l.start)}`,niv],
+  ['Imbalance vs day-ahead',spread==null?'No data':(spread>0?'+':'−')+'€'+f(Math.abs(spread)),`Per MWh at ${hm(l.start)}: the in-day surprise`,rec.map(x=>x.price_eur_mwh)],
+  ['Gas price','No feed yet','Often sets the price when residual demand is high'],
+  ['Outages','No feed yet','Lost plant tightens supply']];
+ $('ten').innerHTML=list.map((x,i)=>`<div class="card d${x[4]?' key':''}"><i>${i+1}</i><div><small>${x[0]}</small><b>${x[1]}</b><small>${x[2]}</small></div>${spark(x[3])}</div>`).join('');
+}
+async function load(){
+ try{const [sys,day,rec,idx]=await Promise.all(['v1/system.json','v1/signal/latest.json','v1/imbalance/recent.json','v1/index.json'].map(get));
+  const two=await Promise.all(idx.days.slice(-3).map(d=>get(`v1/signal/${d}.json`)));
+  let temp=D&&D.temp;try{const w=await get('https://api.open-meteo.com/v1/forecast?latitude=53.35&longitude=-6.26&current=temperature_2m&hourly=temperature_2m&forecast_days=2&timezone=Europe%2FDublin');temp={now:w.current.temperature_2m,v:w.hourly.temperature_2m}}catch(e){}
+  D={sys,day,rec,temp,allHours:two.flatMap(d=>d.hours)};$('stamp').textContent='Data built '+F(sys.generated,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});draw();
+ }catch(e){$('stamp').textContent='Could not load the latest data. Retrying in 5 minutes.'}
+}
+addEventListener('resize',draw);load();setInterval(load,3e5);
+</script>

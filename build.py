@@ -1,6 +1,7 @@
 """Build the static price-signal API into ./public (standard library only)."""
-import json, os, re, sys, time, urllib.request
+import json, os, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 API = "https://reports.sem-o.com/api/v1/documents/static-reports"
 DOC = "https://reports.sem-o.com/documents/"
@@ -61,6 +62,33 @@ def write(path, obj):
     with open(path, "w") as f:
         json.dump(obj, f, indent=1)
 
+def system():
+    """Day-ahead forecasts (SEMO) and today's actuals (EirGrid) for the story page."""
+    out = {"generated": iso(datetime.now(timezone.utc)), "ahead": [], "today": {}}
+    try:
+        def doc(report):
+            return get(DOC + listing(report, 1)[0]["ResourceName"])
+        wind = {m[1]: float(m[2]) for m in re.finditer(
+            r' StartTime="([^"]+)"[^>]*LoadForecastROI="([-\d.]+)"', doc("BM-013"))}   # ROI wind, despite the name
+        load = {m[1]: float(m[2]) for m in re.finditer(
+            r'<StartTime>([^<]+)</StartTime>.*?<LoadForecastROI>([-\d.]+)<', doc("BM-010"), re.S)}
+        out["ahead"] = [{"start": t + "Z", "demand": load[t], "wind": wind[t]} for t in sorted(load) if t in wind]
+    except Exception as e:
+        print("forecast unavailable", e, file=sys.stderr)
+    day = datetime.now(ZoneInfo("Europe/Dublin")).strftime("%d-%b-%Y")
+    for key, chart, area, field in [("demand", "demand", "demandactual", None), ("wind", "wind", "windactual", None),
+            ("wind_forecast", "wind", "windforecast", None), ("solar", "solar", "solaractual", None),
+            ("imports", "interconnection", "interconnection", "INTER_NET_ROI")]:
+        try:
+            q = urllib.parse.urlencode({"region": "ROI", "chartType": chart, "dateRange": "day",
+                "dateFrom": day + " 00:00", "dateTo": day + " 23:59", "areas": area})
+            rows = json.loads(get("https://www.smartgriddashboard.com/api/chart/?" + q))["Rows"]
+            out["today"][key] = [[r["EffectiveTime"][12:17], r["Value"]] for r in rows
+                if r["Value"] is not None and (field is None or r["FieldName"] == field)]
+        except Exception as e:
+            print(key, "unavailable", e, file=sys.stderr)
+    write(f"{OUT}/system.json", out)
+
 def main():
     days = {}
     for item in listing("EA-025", DAYS):            # newest first
@@ -94,6 +122,7 @@ def main():
         "source": "SEMO (sem-o.com)",
         "days": sorted(days),
         "endpoints": ["v1/signal/latest.json", "v1/signal/{date}.json", "v1/imbalance/latest.json", "v1/imbalance/recent.json"]})
+    system()
     print(len(days), "days; latest", max(days))
 
 if __name__ == "__main__":
