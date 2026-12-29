@@ -34,10 +34,15 @@ nav a{flex:1;text-align:center;text-decoration:none;color:var(--mut);padding:8px
 @keyframes go{to{background-position:18px 0}}@media(prefers-reduced-motion:reduce){.pipe{animation:none}}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.t{background:var(--card);border:1px solid #1f2a3d;border-radius:14px;padding:10px;font-size:13px;color:var(--mut)}.t b{display:block;font-size:18px;color:var(--ink)}.t.up{border-color:var(--dear)}.t.down{border-color:var(--cheap)}
 nav.seg a{font-size:13px;padding:8px 2px;white-space:nowrap}
+.tl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 10px;text-align:center}.tl>div{background:#0b1020;border-radius:12px;padding:8px 2px;font-size:12px;color:var(--mut)}
+.tl b{display:block;color:var(--ink);font-size:14px}.tl i{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;margin:8px auto;font-style:normal;font-weight:800;font-size:13px;color:#08111f}.tl strong{display:block;font-size:20px;color:var(--ink);margin-top:6px}
 </style>
 <main><h1>System dynamics</h1><div class="mut" id="stamp">Loading…</div>
 <nav class="seg"><a href="./">Overview</a><a href="home.html">My home</a><a aria-current="page" href="dynamics.html">Dynamics</a><a href="signal.html">Price</a><a href="tariffs.html">Tariffs</a></nav>
 <div class="card"><div class="mut">Today and the next three days</div><div class="big" id="head">—</div></div>
+<div class="card"><h2>Wind traffic light</h2><div class="tl" id="tl"></div>
+<div class="mut"><b>Green</b> wind 50% of demand or more · <b>Amber</b> 30–49% · <b>Red</b> under 30%</div>
+<div class="mut" id="tln" style="margin-top:6px"></div></div>
 <div class="card"><h2>Four days at a glance</h2><div class="seg" id="vw"><button data-v="res" aria-pressed="true">Residual demand</button><button data-v="dw" aria-pressed="false">Demand and wind</button></div><div class="read" id="rd"></div><svg id="four"></svg>
 <div class="leg" id="fl"></div><div class="mut" style="margin-top:8px">Residual is demand minus expected wind: the forecast, cut for likely turn-downs (Oct–Dec pattern). Tested on 8–28 December, average error 227 MW against 294 uncorrected. Solar not included.</div></div>
 <div class="grid" id="dc"></div>
@@ -88,6 +93,15 @@ function heat(sys,rec,temp,resid){
 }
 let view='res';
 $('vw').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;document.querySelectorAll('#vw button').forEach(q=>q.setAttribute('aria-pressed',q===b));draw()};
+let ERR=null;fetch('data/wind_errors.json').then(r=>r.json()).then(j=>{ERR=j;if(D)draw()}).catch(()=>{});
+const band=s=>s>=.5?0:s>=.3?1:2,LIGHT=[['Green','#22c55e','Windy'],['Amber','#f59e0b','Mixed'],['Red','#ef4444','Low wind']];
+function lights(A,keys,dk,today){
+ $('tl').innerHTML=keys.map((key,lead)=>{const d=A.filter(q=>dk(q.start)===key);if(!d.length)return'';
+  const s=d.reduce((t,q)=>t+q.wind,0)/d.reduce((t,q)=>t+q.demand,0),b=band(s),[n,c,word]=LIGHT[b],e=ERR&&ERR.errors[lead];
+  const sure=e?Math.min(95,Math.round(e.filter(x=>band(s+x)===b).length/e.length*20)*5):null;
+  return`<div><b>${key===today?'Today':F(d[0].start,{weekday:'short'})}</b><i style="background:${c}">${n}</i>${word}<br>wind ${Math.round(s*100)}%<strong>${sure==null?'–':sure+'%'}</strong>certain${d.length<44?'<br>part day':''}</div>`}).join('');
+ if(ERR)$('tln').textContent=`Certain = how often the colour would have been right, from SEMO's forecast errors at the same number of days ahead, ${F(ERR.from+'T12:00Z',{day:'numeric',month:'short'})} to ${F(ERR.to+'T12:00Z',{day:'numeric',month:'short'})} (${ERR.errors[0].length} days, autumn and winter only). Demand forecast error not included. Capped at 95%.`;
+}
 function four(sys){
  const dk=s=>F(s,{year:'numeric',month:'2-digit',day:'2-digit'}),today=dk(sys.generated);
  const keys=[];for(let i=0;i<4;i++)keys.push(dk(new Date(Date.parse(sys.generated)+i*864e5)));
@@ -95,6 +109,7 @@ function four(sys){
  const A=sys.ahead.filter(x=>keys.includes(dk(x.start))).map(x=>({...x,wind:x.wind*TD[Math.min(11,Math.floor(x.wind/x.demand*10))]}));if(!A.length){$('head').textContent='Forecasts are not available just now.';return}
  const act=new Map(),wd=new Map(sys.today.wind||[]),so=new Map(sys.today.solar||[]);(sys.today.demand||[]).forEach(([k,v])=>{if(wd.has(k))act.set(k,v-wd.get(k)-(so.get(k)||0))});
  const P=A.map(x=>{const h=D.allHours.find(h=>Date.parse(h.start)<=Date.parse(x.start)&&Date.parse(x.start)<Date.parse(h.end));return h?h.price_c_kwh:null});
+ lights(A,keys,dk,today);
  const res=A.map(x=>x.demand-x.wind),act2=A.map(x=>dk(x.start)===today&&act.has(hm(x.start))?act.get(hm(x.start)):null);
  const el=$('four'),W=el.clientWidth||340,L=32,gap=6,cw=(W-L-gap*3)/4,bw=cw/12,H=396,dw=view==='dw',cx=d=>L+d*(cw+gap);
  el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.setAttribute('height',H);
