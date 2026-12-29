@@ -33,9 +33,10 @@ nav a{flex:1;text-align:center;text-decoration:none;color:var(--mut);padding:8px
 .pipe{height:22px;border-radius:99px;position:relative;background:repeating-linear-gradient(90deg,var(--c) 0 8px,transparent 8px 18px);animation:go 1s linear infinite;opacity:.9}.pipe.out{animation-direction:reverse}.pipe span{position:absolute;inset:0;margin:auto;width:max-content;height:18px;padding:0 8px;border-radius:9px;background:var(--bg);font-size:12px;font-weight:700}
 @keyframes go{to{background-position:18px 0}}@media(prefers-reduced-motion:reduce){.pipe{animation:none}}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.t{background:var(--card);border:1px solid #1f2a3d;border-radius:14px;padding:10px;font-size:13px;color:var(--mut)}.t b{display:block;font-size:18px;color:var(--ink)}.t.up{border-color:var(--dear)}.t.down{border-color:var(--cheap)}
+nav.seg a{font-size:13px;padding:8px 2px;white-space:nowrap}
 </style>
 <main><h1>System dynamics</h1><div class="mut" id="stamp">Loading…</div>
-<nav class="seg"><a href="./">Overview</a><a aria-current="page" href="dynamics.html">Dynamics</a><a href="signal.html">Price</a><a href="tariffs.html">Tariffs</a></nav>
+<nav class="seg"><a href="./">Overview</a><a href="home.html">My home</a><a aria-current="page" href="dynamics.html">Dynamics</a><a href="signal.html">Price</a><a href="tariffs.html">Tariffs</a></nav>
 <div class="card"><div class="mut">Today and the next three days</div><div class="big" id="head">—</div></div>
 <div class="card"><h2>Four days at a glance</h2><div class="seg" id="vw"><button data-v="res" aria-pressed="true">Residual demand</button><button data-v="dw" aria-pressed="false">Demand and wind</button></div><div class="read" id="rd"></div><svg id="four"></svg>
 <div class="leg" id="fl"></div><div class="mut" style="margin-top:8px">Residual is demand minus expected wind: the forecast, cut for likely turn-downs (Oct–Dec pattern). Tested on 8–28 December, average error 227 MW against 294 uncorrected. Solar not included.</div></div>
