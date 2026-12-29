@@ -42,7 +42,9 @@ nav a{flex:1;text-align:center;text-decoration:none;color:var(--mut);padding:8px
 <h2>…and the day-ahead price follows</h2><div class="mut">c/kWh</div><div class="read" id="r2"></div><svg id="c2"></svg></div>
 <div class="card"><h2>Interconnectors: which way, and why</h2><div class="big" id="icv">—</div><div id="icp"></div><div id="links"></div><div class="mut" style="margin-top:10px">Price gap, Ireland minus Britain, €/MWh. Above zero: Ireland is dearer.</div><div class="read" id="r4"></div><svg id="c4"></svg><div class="mut">Net flow, MW. Above zero: importing.</div><div class="read" id="r5"></div><svg id="c5"></svg><div class="mut" id="icn"></div></div>
 <div class="card"><h2>In day: what is actually happening</h2><div class="mut">Today's residual demand: demand minus wind and solar, MW</div><div class="read" id="r3"></div><svg id="c3"></svg></div>
-<h2 style="margin:16px 2px 4px">Ten drivers: pushing price up or down?</h2><div class="mut" style="margin:0 2px 8px">Latest against today’s average</div><div class="grid" id="ten"></div>
+<div class="card"><h2>What’s pushing price, through the day</h2><div class="mut">Each driver against today’s average. Tap or drag to pick a time.</div><div class="read" id="hr"></div><svg id="heat"></svg>
+<div class="leg"><span><i style="background:var(--dear)"></i>Pushing up</span><span><i style="background:var(--cheap)"></i>Pushing down</span><span><i style="background:var(--mid);opacity:.35"></i>Neutral</span><span>Blank: no data yet. Stronger colour: bigger move.</span></div>
+<div id="hd" class="grid" style="margin-top:10px"></div><div class="mut" style="margin-top:8px">A guide to direction, not a measured price effect. Gas price and outages have no feed yet.</div></div>
 <div class="card mut">SEMO forecasts and prices, EirGrid actuals, Elexon British price, Open-Meteo temperature (Dublin). Irish time. No warranty.</div></main>
 <script>
 const $=id=>document.getElementById(id);
@@ -58,6 +60,31 @@ function chart(id,read,v,times,color,unit,h,at){
  el.innerHTML=s+`<rect class="sel" y="${T}" width="${Math.max(2,w)}" height="${h-T-B}" style="fill:var(--ink);opacity:.35"/>`;
  const sel=el.querySelector('.sel'),pick=i=>{sel.setAttribute('x',L+i*w);$(read).textContent=`${times[i]} · ${unit!=='c/kWh'?f(v[i]):v[i].toFixed(1)} ${unit}`};
  el.onpointerdown=el.onpointermove=e=>{const i=Math.floor((e.clientX-el.getBoundingClientRect().left-L)/w);if(i>=0&&i<v.length)pick(i)};pick(at??v.indexOf(Math.max(...v)));
+}
+let pickT=null;
+function heat(sys,rec,temp,resid){
+ const t=sys.today,slots=Array.from({length:48},(_,i)=>String(i>>1).padStart(2,'0')+(i%2?':30':':00'));
+ const day=F(sys.generated,{dateStyle:'short'}),td=rec.filter(x=>F(x.start,{dateStyle:'short'})===day);
+ const ser=a=>{const m=new Map(a||[]);return slots.map(k=>m.has(k)?m.get(k):null)};
+ const price=ser(td.map(x=>{const h=D.allHours.find(h=>Date.parse(h.start)<=Date.parse(x.start)&&Date.parse(x.start)<Date.parse(h.end));return[hm(x.start),h?x.price_eur_mwh-h.price_eur_mwh:null]}));
+ const lastT=(t.demand||[]).length?t.demand[t.demand.length-1][0]:'00:00';
+ const tv=slots.map((k,i)=>temp&&temp.v&&k<=lastT?temp.v[i>>1]:null);
+ const dam=slots.map(k=>{const h=D.allHours.find(h=>F(h.start,{dateStyle:'short'})===day&&hm(h.start).slice(0,2)===k.slice(0,2));return h?h.price_c_kwh:null});
+ // name, values, +1 if higher pushes price up, neutral band, unit
+ const rows=[['Residual demand',ser(resid),1,100,'MW'],['Wind',ser(t.wind),-1,150,'MW'],['Demand',ser(t.demand),1,150,'MW'],['Net imports',ser((sys.links||{}).INTER_NET),-1,50,'MW'],['Solar',ser(t.solar),-1,20,'MW'],['Temperature',tv,-1,1,'°C'],
+  ['System balance',ser(td.map(x=>[hm(x.start),x.net_imbalance_volume])),1,5,'MWh',0],['Imbalance gap',price,1,10,'€',0]];
+ const push=rows.map(([n,v,dir,band,u,base])=>{const k=v.filter(x=>x!=null),b=base??(k.length?avg(k):0),mx=Math.max(1,...k.map(x=>Math.abs(x-b)));
+  return v.map((x,i)=>x==null?null:(n==='Solar'&&x<10)||Math.abs(x-b)<band?0:Math.sign(x-b)*dir*(.35+.65*Math.abs(x-b)/mx))});
+ const el=$('heat'),W=el.clientWidth||340,L=106,w=(W-L)/48,PH=56,rh=24,H=PH+rows.length*rh+22,pm=Math.max(1,...dam);
+ el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.setAttribute('height',H);
+ let s=`<text class="strong" x="0" y="24">Price</text><text x="0" y="40">day-ahead</text>`+dam.map((p,i)=>p==null?'':`<rect x="${L+i*w}" y="${PH-6-(PH-10)*p/pm}" width="${w}" height="${(PH-10)*p/pm}" style="fill:var(--ink);opacity:.6"/>`).join('');
+ rows.forEach((r,j)=>{const y=PH+j*rh;s+=`<text class="strong" x="0" y="${y+16}">${r[0]}</text>`+push[j].map((q,i)=>q==null?'':`<rect x="${L+i*w}" y="${y+1}" width="${w+.3}" height="${rh-3}" style="fill:var(--${q>0?'dear':q<0?'cheap':'mid'});opacity:${q?Math.abs(q):.35}"/>`).join('')});
+ s+=[0,12,24,36].map(i=>`<text x="${L+i*w}" y="${H-5}">${slots[i]}</text>`).join('')+`<rect class="sel" y="0" width="${Math.max(2,w)}" height="${H-20}" fill="none" style="stroke:var(--ink)"/>`;
+ el.innerHTML=s;
+ const pick=i=>{pickT=i;el.querySelector('.sel').setAttribute('x',L+i*w);$('hr').textContent=slots[i]+(dam[i]==null?'':` · ${dam[i].toFixed(1)} c/kWh`);
+  $('hd').innerHTML=rows.map((r,j)=>{const x=r[1][i],q=push[j][i];return`<div class="t ${q>0?'up':q<0?'down':''}">${r[0]}<b>${x==null?'No data':r[4]==='€'?(x>0?'+':'−')+'€'+f(Math.abs(x)):f(x)+' '+r[4]}</b>${q==null?'—':q>0?'▲ pushing up':q<0?'▼ pushing down':'● neutral'}</div>`}).join('')};
+ el.onpointerdown=el.onpointermove=e=>{const i=Math.floor((e.clientX-el.getBoundingClientRect().left-L)/w);if(i>=0&&i<48)pick(i)};
+ pick(pickT??Math.max(0,...push[0].map((q,i)=>q==null?0:i)));
 }
 function spark(v){if(!v||v.length<2)return'<span></span>';const lo=Math.min(...v),d=Math.max(...v)-lo||1;return`<svg viewBox="0 0 92 36" style="width:92px"><polyline fill="none" style="stroke:var(--ink)" stroke-width="2" points="${v.map((x,i)=>(i*90/(v.length-1)+1)+','+(33-30*(x-lo)/d)).join(' ')}"/></svg>`}
 let D;
@@ -78,20 +105,7 @@ function draw(){
  const wf=m('wind_forecast'),gap=(t.wind||[]).filter(([k])=>wf.has(k)).map(([k,v])=>v-wf.get(k)),niv=rec.map(x=>x.net_imbalance_volume),l=rec[rec.length-1];
  const dam=D.allHours.find(h=>h.start<=l.start&&l.start<h.end),spread=dam?l.price_eur_mwh-dam.price_eur_mwh:null;
  const mw=a=>a.length?f(last(a))+' MW':'No data';
- const way=(v,higherIsUp,band)=>{if(!v||v.length<2)return 0;const d=last(v)-avg(v);return Math.abs(d)<band?0:(d>0)===higherIsUp?1:-1};
- const tv=temp&&temp.v&&temp.v.slice(0,24);
- const ic=((sys.links||{}).INTER_NET||[]).map(x=>x[1]);
- const list=[
-  ['Residual demand',tr.length?f(last(tr))+' MW':'No data',way(tr,true,100)],
-  ['Wind',mw(vals('wind')),way(vals('wind'),false,150)],
-  ['Demand',mw(vals('demand')),way(vals('demand'),true,150)],
-  ['Net imports (all-island)',mw(ic),way(ic,false,50)],
-  ['Solar',mw(vals('solar')),last(vals('solar'))>10?way(vals('solar'),false,20):0],
-  ['Temperature',temp?temp.now.toFixed(0)+' °C':'No data',tv?(Math.abs(temp.now-avg(tv))<1?0:temp.now<avg(tv)?1:-1):0],
-  ['System balance',(l.system==='short'?'Short ':'Long ')+Math.abs(l.net_imbalance_volume).toFixed(0)+' MWh',Math.abs(l.net_imbalance_volume)<5?0:l.net_imbalance_volume>0?1:-1],
-  ['Imbalance vs day-ahead',spread==null?'No data':(spread>0?'+':'−')+'€'+f(Math.abs(spread)),spread==null||Math.abs(spread)<10?0:spread>0?1:-1],
-  ['Gas price','No feed yet',0],['Outages','No feed yet',0]];
- $('ten').innerHTML=list.map((x,i)=>`<div class="t ${x[2]>0?'up':x[2]<0?'down':''}">${i+1}. ${x[0]}<b>${x[1]}</b>${x[1].startsWith('No ')?'—':x[2]>0?'▲ pushing up':x[2]<0?'▼ pushing down':'● neutral'}</div>`).join('');
+ heat(sys,rec,temp,tr.map((v,i)=>[T[i][0],v]));
  // interconnectors
  const fx=sys.eur_per_gbp,gb=(sys.gb||[]).map(([t,p])=>({t,gb:p*fx,ie:(D.allHours.find(h=>Date.parse(h.start)<=Date.parse(t)&&Date.parse(t)<Date.parse(h.end))||{}).price_eur_mwh})).filter(x=>x.ie!=null);
  const L=sys.links||{},names=[['INTER_EWIC','East–West','Dublin ⇄ Wales'],['INTER_GRNLK','Greenlink','Wexford ⇄ Wales'],['INTER_MOYLE','Moyle','Antrim ⇄ Scotland']];
