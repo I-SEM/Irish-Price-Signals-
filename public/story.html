@@ -79,7 +79,7 @@ function draw(){
   ['Interconnectors',mw(vals('imports')),vals('imports').length?(last(vals('imports'))>=0?'Importing':'Exporting'):'',vals('imports')],
   ['Solar',mw(vals('solar')),'Trims daytime residual demand',vals('solar')],
   ['Temperature',temp?temp.now.toFixed(0)+' °C':'No data','Colder means more heating demand',temp&&temp.v],
-  ['System short or long',(l.system==='short'?'Short ':'Long ')+Math.abs(l.net_imbalance_volume).toFixed(1)+' MWh',,`At ${hm(l.start)}`,niv],
+  ['System short or long',(l.system==='short'?'Short ':'Long ')+Math.abs(l.net_imbalance_volume).toFixed(1)+' MWh',`At ${hm(l.start)}`,niv],
   ['Imbalance vs day-ahead',spread==null?'No data':(spread>0?'+':'−')+'€'+f(Math.abs(spread)),`Per MWh at ${hm(l.start)}: the in-day surprise`,rec.map(x=>x.price_eur_mwh)],
   ['Gas price','No feed yet','Often sets the price when residual demand is high'],
   ['Outages','No feed yet','Lost plant tightens supply']];
